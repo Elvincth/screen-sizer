@@ -371,7 +371,10 @@
       if (calibrating && element("reference").value === "custom" && !element("customLength").reportValidity()) {
         return;
       }
-      drag = { id: event.pointerId, start, anchor: cornerAnchor(start), previous: selected };
+      drag = {
+        id: event.pointerId, start, anchor: cornerAnchor(start), previous: selected,
+        reference: calibrating ? { millimetres: referenceLength(), scale: scaleKey() } : null,
+      };
       board.setPointerCapture(event.pointerId);
       text("status", "");
       text("shapeStatus", "");
@@ -388,14 +391,16 @@
     board.addEventListener("pointerup", event => {
       if (!drag || drag.id !== event.pointerId) return;
       updateDrag(event);
-      const { previous, start, end } = drag;
+      const { previous, start, end, reference } = drag;
       drag = null;
       if (calibrating) {
         const span = Math.abs(end.x - start.x);
-        if (span < 10) text("status", "Drag across the full reference length.");
+        if (reference.scale !== scaleKey()) text("status", "Screen or zoom changed. Drag the reference again.");
+        else if (reference.millimetres !== referenceLength()) text("status", "Reference length changed. Drag it again.");
+        else if (span < 10) text("status", "Drag across the full reference length.");
         else {
-          calibration = referenceLength() / span;
-          calibratedDisplay = scaleKey();
+          calibration = reference.millimetres / span;
+          calibratedDisplay = reference.scale;
           scaleChanged = false;
           calibrating = false;
           text("status", "Physical scale saved for this tab.");
